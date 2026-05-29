@@ -1,16 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
-import { getQuestions, LEVEL_XP } from '../data/questions';
+import { LEVEL_XP } from '../data/questions';
 import { extractVocabFromQuestion } from '../data/flashcards';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const CAT_JP = { kanji: '漢字', grammar: '文法', reading: '読解' };
 
 export default function QuizPage() {
-  const { navigate, pageParams, updateQuizResult, saveWord, currentUser } = useApp();
+  const { navigate, pageParams, updateQuizResult, saveWord, currentUser, getQuestionsWithCustom } = useApp();
   const { level = 'N3', category = 'kanji' } = pageParams || {};
 
-  const [questions] = useState(() => getQuestions(level, category, 10));
+  const [questions] = useState(() => getQuestionsWithCustom(level, category, 10));
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [selected, setSelected] = useState(null);

@@ -7,9 +7,10 @@ import QuizPage from './pages/QuizPage';
 import ResultsPage from './pages/ResultsPage';
 import Leaderboard from './pages/Leaderboard';
 import FlashcardsPage from './pages/FlashcardsPage';
+import AdminPage from './pages/AdminPage';
 
 function Router() {
-  const { currentUser, currentPage } = useApp();
+  const { currentUser, currentPage, isAdminMode } = useApp();
 
   if (!currentUser) return <AuthPage />;
 
@@ -22,6 +23,7 @@ function Router() {
       {currentPage === 'results' && <ResultsPage />}
       {currentPage === 'leaderboard' && <Leaderboard />}
       {currentPage === 'flashcards' && <FlashcardsPage />}
+      {currentPage === 'admin' && (isAdminMode ? <AdminPage /> : <Dashboard />)}
     </>
   );
 }

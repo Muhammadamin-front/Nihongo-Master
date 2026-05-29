@@ -4,6 +4,7 @@ import { builtinCards } from '../data/flashcards';
 
 const TABS = [
   { id: 'saved', label: '💾 Saqlangan', jp: '保存済み' },
+  { id: 'custom', label: '⚙ Custom', jp: 'カスタム' },
   { id: 'N5', label: 'N5', jp: '初級' },
   { id: 'N4', label: 'N4', jp: '初中級' },
   { id: 'N3', label: 'N3 ⭐', jp: '中級', focus: true },
@@ -93,7 +94,7 @@ function StudyResults({ known, unknown, total, onRetry, onDone }) {
 }
 
 export default function FlashcardsPage() {
-  const { currentUser, removeWord, updateWordProgress } = useApp();
+  const { currentUser, removeWord, updateWordProgress, customFlashcards } = useApp();
   const [activeTab, setActiveTab] = useState('N3');
   const [studying, setStudying] = useState(false);
   const [studyCards, setStudyCards] = useState([]);
@@ -106,8 +107,9 @@ export default function FlashcardsPage() {
 
   const displayCards = useMemo(() => {
     if (activeTab === 'saved') return savedWords;
+    if (activeTab === 'custom') return customFlashcards;
     return builtinCards[activeTab] || [];
-  }, [activeTab, savedWords]);
+  }, [activeTab, savedWords, customFlashcards]);
 
   const startStudy = useCallback((cards) => {
     const shuffled = [...cards].sort(() => Math.random() - 0.5);

@@ -1,11 +1,16 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import questionsData from '../data/questions';
 
 const AppContext = createContext(null);
 
 const STORAGE_KEYS = {
   USERS: 'nihongo_users',
   CURRENT_USER: 'nihongo_current_user',
+  CUSTOM_QUESTIONS: 'nihongo_custom_questions',
+  CUSTOM_FLASHCARDS: 'nihongo_custom_flashcards',
 };
+
+const ADMIN_PASSWORD = 'admin2024';
 
 const defaultStats = () => ({
   totalXP: 0,
@@ -37,6 +42,14 @@ export function AppProvider({ children }) {
   const [pageParams, setPageParams] = useState({});
   const sessionStartRef = useRef(Date.now());
   const timerRef = useRef(null);
+
+  const [customQuestions, setCustomQuestions] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_QUESTIONS) || '[]'); } catch { return []; }
+  });
+  const [customFlashcards, setCustomFlashcards] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_FLASHCARDS) || '[]'); } catch { return []; }
+  });
+  const [isAdminMode, setIsAdminMode] = useState(false);
 
   const saveUsers = useCallback((updatedUsers) => {
     setUsers(updatedUsers);
@@ -198,12 +211,58 @@ export function AppProvider({ children }) {
     saveCurrentUser(updated);
   }, [currentUser, saveCurrentUser]);
 
+  // ── Admin & Custom Content ──────────────────────────────────────────
+  const adminLogin = useCallback((password) => {
+    if (password === ADMIN_PASSWORD) { setIsAdminMode(true); return true; }
+    return false;
+  }, []);
+
+  const adminLogout = useCallback(() => setIsAdminMode(false), []);
+
+  const getQuestionsWithCustom = useCallback((level, category, count = 10) => {
+    const builtIn = questionsData[level]?.[category] || [];
+    const custom = customQuestions.filter(q => q.level === level && q.category === category);
+    const pool = [...builtIn, ...custom];
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, Math.min(count, shuffled.length));
+  }, [customQuestions]);
+
+  const addCustomQuestion = useCallback((data) => {
+    const newQ = { ...data, id: `cq-${Date.now()}`, isCustom: true };
+    const updated = [...customQuestions, newQ];
+    setCustomQuestions(updated);
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_QUESTIONS, JSON.stringify(updated));
+  }, [customQuestions]);
+
+  const deleteCustomQuestion = useCallback((id) => {
+    const updated = customQuestions.filter(q => q.id !== id);
+    setCustomQuestions(updated);
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_QUESTIONS, JSON.stringify(updated));
+  }, [customQuestions]);
+
+  const addCustomFlashcard = useCallback((data) => {
+    const newCard = { ...data, id: `cf-${Date.now()}`, isCustom: true };
+    const updated = [...customFlashcards, newCard];
+    setCustomFlashcards(updated);
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_FLASHCARDS, JSON.stringify(updated));
+  }, [customFlashcards]);
+
+  const deleteCustomFlashcard = useCallback((id) => {
+    const updated = customFlashcards.filter(c => c.id !== id);
+    setCustomFlashcards(updated);
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_FLASHCARDS, JSON.stringify(updated));
+  }, [customFlashcards]);
+
   return (
     <AppContext.Provider value={{
       currentUser, users, currentPage, pageParams,
       navigate, register, login, logout,
       updateQuizResult, getLiveTime, getAllUsers,
-      saveWord, removeWord, updateWordProgress
+      saveWord, removeWord, updateWordProgress,
+      customQuestions, customFlashcards, isAdminMode,
+      adminLogin, adminLogout, getQuestionsWithCustom,
+      addCustomQuestion, deleteCustomQuestion,
+      addCustomFlashcard, deleteCustomFlashcard,
     }}>
       {children}
     </AppContext.Provider>
