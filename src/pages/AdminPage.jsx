@@ -14,10 +14,11 @@ export default function AdminPage() {
     navigate, customQuestions, customFlashcards,
     addCustomQuestion, deleteCustomQuestion,
     addCustomFlashcard, deleteCustomFlashcard,
-    adminLogout,
+    adminLogout, users, grantMockTestPass,
   } = useApp();
 
   const [tab, setTab] = useState('flashcard');
+  const [passGranted, setPassGranted] = useState(null);
   const [manageTab, setManageTab] = useState('questions');
   const [fcForm, setFcForm] = useState(EMPTY_FC);
   const [qForm, setQForm] = useState(EMPTY_Q);
@@ -91,9 +92,10 @@ export default function AdminPage() {
       {/* Main tabs */}
       <div className="admin-tabs">
         {[
-          { id: 'flashcard', label: '🃏 Flashcard qo\'shish' },
-          { id: 'question', label: '📝 Savol qo\'shish' },
-          { id: 'manage', label: `📋 Boshqarish (${customQuestions.length + customFlashcards.length})` },
+          { id: 'flashcard', label: '🃏 Flashcard' },
+          { id: 'question', label: '📝 Savol' },
+          { id: 'manage', label: `📋 Kontent (${customQuestions.length + customFlashcards.length})` },
+          { id: 'users', label: `👥 Foydalanuvchilar (${users.length})` },
         ].map(t => (
           <button key={t.id} className={`admin-tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
             {t.label}
@@ -324,6 +326,61 @@ export default function AdminPage() {
               }
             </>
           )}
+        </div>
+      )}
+      {/* ── USERS TAB ── */}
+      {tab === 'users' && (
+        <div>
+          <div className="admin-card">
+            <h3 className="admin-section-title">👥 Barcha foydalanuvchilar</h3>
+            <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 16 }}>
+              Foydalanuvchiga Mock Imtihon uchun bepul ruxsat (pass) bering. Pass tangasiz imtihon topshirish imkonini beradi.
+            </p>
+
+            {users.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-state-icon">👤</div>
+                <p className="empty-state-text">Hali hech kim ro'yxatdan o'tmagan</p>
+              </div>
+            ) : (
+              <div className="admin-users-list">
+                {[...users].sort((a, b) => (b.stats?.totalXP || 0) - (a.stats?.totalXP || 0)).map(u => {
+                  const xp = u.stats?.totalXP || 0;
+                  const coins = u.stats?.coins || 0;
+                  const passes = u.stats?.mockPasses || 0;
+                  const mocks = u.stats?.mockTestsCompleted || 0;
+                  const passed = u.stats?.mockTestsPassed || 0;
+                  const isGranted = passGranted === u.id;
+
+                  return (
+                    <div key={u.id} className="admin-user-row">
+                      <div className="admin-user-avatar">{u.name.charAt(0).toUpperCase()}</div>
+                      <div className="admin-user-info">
+                        <div className="admin-user-name">{u.name}</div>
+                        <div className="admin-user-email">{u.email}</div>
+                        <div className="admin-user-stats">
+                          <span>⚡ {xp} XP</span>
+                          <span>🪙 {coins}</span>
+                          <span>🎓 {mocks} mock ({passed} o'tdi)</span>
+                          {passes > 0 && <span style={{ color: 'var(--green)', fontWeight: 700 }}>🎫 {passes} pass</span>}
+                        </div>
+                      </div>
+                      <button
+                        className={`admin-pass-btn ${isGranted ? 'granted' : ''}`}
+                        onClick={() => {
+                          grantMockTestPass(u.id);
+                          setPassGranted(u.id);
+                          setTimeout(() => setPassGranted(p => p === u.id ? null : p), 2500);
+                        }}
+                      >
+                        {isGranted ? '✓ Berildi!' : '🎫 Pass berish'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

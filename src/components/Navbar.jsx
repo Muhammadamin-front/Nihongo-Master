@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { getRank } from '../data/questions';
 
 export default function Navbar() {
-  const { currentUser, navigate, currentPage, logout, isAdminMode, adminLogin } = useApp();
+  const { currentUser, navigate, currentPage, logout, isAdminMode, adminLogin, theme, toggleTheme } = useApp();
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [pwd, setPwd] = useState('');
   const [pwdError, setPwdError] = useState(false);
@@ -44,6 +44,9 @@ export default function Navbar() {
           <button className={`nav-btn ${currentPage === 'leaderboard' ? 'active' : ''}`} onClick={() => navigate('leaderboard')}>
             ランキング
           </button>
+          <button className={`nav-btn mock-nav-btn ${currentPage === 'mockTest' ? 'active' : ''}`} onClick={() => navigate('mockTest')}>
+            🎓 Mock
+          </button>
           <button
             className={`nav-btn admin-nav-btn ${currentPage === 'admin' ? 'active' : ''} ${isAdminMode ? 'unlocked' : ''}`}
             onClick={() => isAdminMode ? navigate('admin') : setShowAdminModal(true)}
@@ -54,6 +57,8 @@ export default function Navbar() {
         </div>
 
         <div className="navbar-user">
+          <button className="theme-toggle-btn" onClick={toggleTheme} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} />
+          <span className="user-coins-badge">🪙 {currentUser.stats?.coins || 0}</span>
           <span className="user-xp-badge">{rank.title} · {currentUser.stats?.totalXP || 0} XP</span>
           <div className="user-avatar">{currentUser.name.charAt(0).toUpperCase()}</div>
           <button className="btn-logout" onClick={logout}>ログアウト</button>

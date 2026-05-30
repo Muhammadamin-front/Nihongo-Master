@@ -1,16 +1,15 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { getRank } from '../data/questions';
 
 export default function Leaderboard() {
-  const { currentUser, getAllUsers } = useApp();
+  const { currentUser, users } = useApp();
 
   const ranked = useMemo(() => {
-    const all = getAllUsers();
-    return all
+    return [...users]
       .map(u => ({ ...u, stats: u.stats || { totalXP: 0, totalQuizzes: 0 } }))
       .sort((a, b) => (b.stats.totalXP || 0) - (a.stats.totalXP || 0));
-  }, [getAllUsers]);
+  }, [users]);
 
   const myRank = ranked.findIndex(u => u.id === currentUser?.id) + 1;
 

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import questionsData from '../data/questions';
 
 const AppContext = createContext(null);
@@ -8,6 +8,7 @@ const STORAGE_KEYS = {
   CURRENT_USER: 'nihongo_current_user',
   CUSTOM_QUESTIONS: 'nihongo_custom_questions',
   CUSTOM_FLASHCARDS: 'nihongo_custom_flashcards',
+  THEME: 'nihongo_theme',
 };
 
 const ADMIN_PASSWORD = 'admin2024';
@@ -18,6 +19,10 @@ const defaultStats = () => ({
   totalCorrect: 0,
   totalAnswered: 0,
   timeSpentSeconds: 0,
+  coins: 0,
+  mockTestsCompleted: 0,
+  mockTestsPassed: 0,
+  mockPasses: 0,
   quizHistory: [],
   savedWords: [],
   byLevel: {
@@ -50,6 +55,17 @@ export function AppProvider({ children }) {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_FLASHCARDS) || '[]'); } catch { return []; }
   });
   const [isAdminMode, setIsAdminMode] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem(STORAGE_KEYS.THEME) || 'dark');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    localStorage.setItem(STORAGE_KEYS.THEME, next);
+  }, [theme]);
 
   const saveUsers = useCallback((updatedUsers) => {
     setUsers(updatedUsers);
@@ -145,6 +161,7 @@ export function AppProvider({ children }) {
         totalQuizzes: currentUser.stats.totalQuizzes + 1,
         totalCorrect: currentUser.stats.totalCorrect + correct,
         totalAnswered: currentUser.stats.totalAnswered + total,
+        coins: (currentUser.stats.coins || 0) + 10,
         quizHistory: [historyEntry, ...(currentUser.stats.quizHistory || [])].slice(0, 20),
         byLevel: {
           ...currentUser.stats.byLevel,
@@ -253,6 +270,46 @@ export function AppProvider({ children }) {
     localStorage.setItem(STORAGE_KEYS.CUSTOM_FLASHCARDS, JSON.stringify(updated));
   }, [customFlashcards]);
 
+  const purchaseMockTest = useCallback((cost) => {
+    if (!currentUser) return false;
+    const passes = currentUser.stats.mockPasses || 0;
+    const coins = currentUser.stats.coins || 0;
+    if (passes > 0) {
+      const updated = { ...currentUser, stats: { ...currentUser.stats, mockPasses: passes - 1 } };
+      saveCurrentUser(updated);
+      return true;
+    }
+    if (coins < cost) return false;
+    const updated = { ...currentUser, stats: { ...currentUser.stats, coins: coins - cost } };
+    saveCurrentUser(updated);
+    return true;
+  }, [currentUser, saveCurrentUser]);
+
+  const grantMockTestPass = useCallback((userId) => {
+    const allUsers = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+    const target = allUsers.find(u => u.id === userId);
+    if (!target) return false;
+    const updated = { ...target, stats: { ...target.stats, mockPasses: (target.stats?.mockPasses || 0) + 1 } };
+    const newUsers = allUsers.map(u => u.id === userId ? updated : u);
+    saveUsers(newUsers);
+    if (currentUser?.id === userId) setCurrentUser(updated);
+    return true;
+  }, [currentUser, saveUsers]);
+
+  const completeMockTest = useCallback((_level, _correct, _total, xpGained, passed) => {
+    if (!currentUser) return;
+    const updated = {
+      ...currentUser,
+      stats: {
+        ...currentUser.stats,
+        totalXP: currentUser.stats.totalXP + xpGained,
+        mockTestsCompleted: (currentUser.stats.mockTestsCompleted || 0) + 1,
+        mockTestsPassed: (currentUser.stats.mockTestsPassed || 0) + (passed ? 1 : 0),
+      }
+    };
+    saveCurrentUser(updated);
+  }, [currentUser, saveCurrentUser]);
+
   return (
     <AppContext.Provider value={{
       currentUser, users, currentPage, pageParams,
@@ -263,6 +320,8 @@ export function AppProvider({ children }) {
       adminLogin, adminLogout, getQuestionsWithCustom,
       addCustomQuestion, deleteCustomQuestion,
       addCustomFlashcard, deleteCustomFlashcard,
+      purchaseMockTest, completeMockTest, grantMockTestPass,
+      theme, toggleTheme,
     }}>
       {children}
     </AppContext.Provider>

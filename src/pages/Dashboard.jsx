@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { getRank, LEVELS } from '../data/questions';
 
@@ -51,6 +51,7 @@ export default function Dashboard() {
           <span className="badge badge-rank">🏆 {rank.title} ({rank.titleEn})</span>
           <span className="badge badge-xp">⚡ {stats.totalXP || 0} XP</span>
           <span className="badge badge-time">⏱ {formatTime(liveTime)}</span>
+          <span className="badge badge-coins">🪙 {stats.coins || 0}</span>
         </div>
       </div>
 
@@ -178,6 +179,14 @@ export default function Dashboard() {
                 <span className="quick-btn-text">
                   Reyting jadvali
                   <small>Boshqa o'quvchilar</small>
+                </span>
+                <span>→</span>
+              </button>
+              <button className="quick-btn mock-quick-btn" onClick={() => navigate('mockTest')}>
+                <span className="quick-btn-icon">🎓</span>
+                <span className="quick-btn-text">
+                  Mock Imtihon
+                  <small>🪙 50 tanga · 25 savol · 60 daqiqa</small>
                 </span>
                 <span>→</span>
               </button>

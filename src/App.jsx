@@ -8,6 +8,7 @@ import ResultsPage from './pages/ResultsPage';
 import Leaderboard from './pages/Leaderboard';
 import FlashcardsPage from './pages/FlashcardsPage';
 import AdminPage from './pages/AdminPage';
+import MockTestPage from './pages/MockTestPage';
 
 function Router() {
   const { currentUser, currentPage, isAdminMode } = useApp();
@@ -23,6 +24,7 @@ function Router() {
       {currentPage === 'results' && <ResultsPage />}
       {currentPage === 'leaderboard' && <Leaderboard />}
       {currentPage === 'flashcards' && <FlashcardsPage />}
+      {currentPage === 'mockTest' && <MockTestPage />}
       {currentPage === 'admin' && (isAdminMode ? <AdminPage /> : <Dashboard />)}
     </>
   );
